@@ -1,0 +1,107 @@
+{
+    "name": "Daily invoice log",
+    "flow": [
+        {
+            "id": 1,
+            "module": "google-email:searchEmails",
+            "version": 4,
+            "parameters": {
+                "__IMTCONN__": null
+            },
+            "mapper": {
+                "folder": "INBOX",
+                "criteria": "gmail",
+                "searchQuery": "newer_than:1d (invoice OR receipt OR \"tax invoice\" OR billing OR חשבונית OR קבלה OR \"חשבונית מס\")",
+                "markAsRead": false,
+                "limit": 50
+            },
+            "metadata": {
+                "designer": { "x": 0, "y": 0, "name": "Gmail - Search emails (last 24h)" }
+            }
+        },
+        {
+            "id": 2,
+            "module": "ai-tools:ExtractInformation",
+            "version": 1,
+            "parameters": {},
+            "mapper": {
+                "text": "Subject: {{1.subject}}\nFrom: {{1.from.address}}\nDate: {{1.date}}\n\n{{1.text}}",
+                "instructions": "Decide if this email is a real invoice or receipt (not a newsletter, shipping update or marketing). Extract the vendor name, invoice date (YYYY-MM-DD), total amount (number only) and currency (ISO code). If the amount is not in the email body (e.g. only inside a PDF), leave amount empty and set needs_review to true.",
+                "outputStructure": [
+                    { "name": "is_invoice", "type": "boolean", "description": "true only for a real invoice or receipt" },
+                    { "name": "vendor", "type": "text", "description": "Vendor / company name" },
+                    { "name": "invoice_date", "type": "date", "description": "Invoice date" },
+                    { "name": "amount", "type": "number", "description": "Total amount" },
+                    { "name": "currency", "type": "text", "description": "Currency code, e.g. USD, ILS" },
+                    { "name": "needs_review", "type": "boolean", "description": "true if amount could not be found" }
+                ]
+            },
+            "metadata": {
+                "designer": { "x": 300, "y": 0, "name": "Make AI Toolkit - Extract invoice details" }
+            }
+        },
+        {
+            "id": 3,
+            "module": "google-sheets:addRow",
+            "version": 2,
+            "parameters": {
+                "__IMTCONN__": null
+            },
+            "filter": {
+                "name": "Only real invoices",
+                "conditions": [
+                    [
+                        { "a": "{{2.is_invoice}}", "b": "true", "o": "boolean:equal" }
+                    ]
+                ]
+            },
+            "mapper": {
+                "mode": "select",
+                "insertUnformatted": false,
+                "valueInputOption": "USER_ENTERED",
+                "insertDataOption": "INSERT_ROWS",
+                "spreadsheetId": "",
+                "sheetId": "Invoices",
+                "includesHeaders": true,
+                "values": {
+                    "0": "{{2.vendor}}",
+                    "1": "{{formatDate(2.invoice_date; \"YYYY-MM-DD\")}}",
+                    "2": "{{2.amount}}",
+                    "3": "{{2.currency}}",
+                    "4": "{{1.subject}}",
+                    "5": "{{1.from.address}}",
+                    "6": "{{formatDate(1.date; \"YYYY-MM-DD HH:mm\")}}",
+                    "7": "https://mail.google.com/mail/u/0/#all/{{1.messageId}}",
+                    "8": "{{2.needs_review}}",
+                    "9": "{{1.messageId}}"
+                }
+            },
+            "metadata": {
+                "designer": { "x": 600, "y": 0, "name": "Google Sheets - Add a row (Invoices)" }
+            }
+        }
+    ],
+    "metadata": {
+        "instant": false,
+        "version": 1,
+        "scenario": {
+            "roundtrips": 1,
+            "maxErrors": 3,
+            "autoCommit": true,
+            "autoCommitTriggerLast": true,
+            "sequential": false,
+            "confidential": false,
+            "dataloss": false,
+            "dlq": false,
+            "freshVariables": false
+        },
+        "designer": { "orphans": [] },
+        "zone": "eu1.make.com",
+        "notes": [],
+        "schedule": {
+            "type": "daily",
+            "time": "08:00",
+            "timezone": "Asia/Jerusalem"
+        }
+    }
+}

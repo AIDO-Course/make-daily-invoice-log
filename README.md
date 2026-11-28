@@ -34,3 +34,26 @@ If the amount appears only inside a PDF, the row is written with **Needs review 
 ## Security
 
 The blueprint contains **no passwords, tokens or API keys**. Connections are left empty (`__IMTCONN__: null`) and are authorized inside Make by each user. Keys never go into a repo; they belong in `.env` or GitHub Secrets.
+
+---
+
+# Bonus: Kivo shipments → Airtable
+
+File: `kivo-shipments-to-airtable.blueprint.json`
+
+Keeps the [Kivo Inventory & Logistics Dashboard](https://aido-course.github.io/kivo-inventory-dashboard/) up to date. When a carrier or warehouse reports a shipment status change, Make writes it into the Airtable `Shipments` table that the dashboard reads.
+
+```
+Custom Webhook → Clean at the door → [Filter: valid update] → Airtable (Upsert by Shipment ID)
+```
+
+| # | Component | What it does |
+|---|---|---|
+| 1 | **Custom Webhook** | Receives `shipment_id`, `status`, `eta`, `delivered_at`, `warehouse` |
+| 2 | **Set variables (clean)** | Trims spaces, normalizes case, formats dates as YYYY-MM-DD |
+| 3 | **Filter – "Valid update"** | Requires a shipment ID and a status of `in transit`, `delivered` or `late` |
+| 4 | **Airtable – Upsert record** | Updates the row with the same Shipment ID, or creates it if new |
+
+**Lesson 5 rules:** instant (no empty polling), idempotent (upsert by key, so the same update twice still leaves one row), cleaned once at the door, Airtable is the single source of truth, safe to retry. The Airtable token stays in Make's connection, scoped to the Kivo base only.
+
+**Import:** Make → Create scenario → ⋯ → Import Blueprint → pick your webhook and Airtable connection → choose the Kivo base.

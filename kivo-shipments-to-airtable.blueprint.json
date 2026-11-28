@@ -1,0 +1,106 @@
+{
+    "name": "Kivo shipments to Airtable",
+    "flow": [
+        {
+            "id": 1,
+            "module": "gateway:CustomWebHook",
+            "version": 1,
+            "parameters": {
+                "hook": null,
+                "maxResults": 1
+            },
+            "mapper": {},
+            "metadata": {
+                "designer": { "x": 0, "y": 0, "name": "Webhook - Shipment status update" },
+                "interface": [
+                    { "name": "shipment_id", "type": "text" },
+                    { "name": "status", "type": "text" },
+                    { "name": "eta", "type": "text" },
+                    { "name": "delivered_at", "type": "text" },
+                    { "name": "warehouse", "type": "text" }
+                ]
+            }
+        },
+        {
+            "id": 2,
+            "module": "util:SetVariables",
+            "version": 1,
+            "parameters": {},
+            "mapper": {
+                "scope": "roundtrip",
+                "variables": [
+                    { "name": "shipment_id", "value": "{{trim(upper(1.shipment_id))}}" },
+                    { "name": "status", "value": "{{trim(lower(1.status))}}" },
+                    { "name": "eta", "value": "{{if(1.eta; formatDate(parseDate(1.eta; \"YYYY-MM-DD\"); \"YYYY-MM-DD\"); emptystring)}}" },
+                    { "name": "delivered_at", "value": "{{if(1.delivered_at; formatDate(parseDate(1.delivered_at; \"YYYY-MM-DD\"); \"YYYY-MM-DD\"); emptystring)}}" },
+                    { "name": "warehouse", "value": "{{trim(upper(1.warehouse))}}" }
+                ]
+            },
+            "metadata": {
+                "designer": { "x": 300, "y": 0, "name": "Clean at the door" }
+            }
+        },
+        {
+            "id": 3,
+            "module": "airtable:ActionUpsertRecord",
+            "version": 3,
+            "parameters": {
+                "__IMTCONN__": null
+            },
+            "filter": {
+                "name": "Valid update",
+                "conditions": [
+                    [
+                        { "a": "{{2.shipment_id}}", "o": "exist" },
+                        { "a": "{{2.status}}", "b": "in transit", "o": "text:equal" }
+                    ],
+                    [
+                        { "a": "{{2.shipment_id}}", "o": "exist" },
+                        { "a": "{{2.status}}", "b": "delivered", "o": "text:equal" }
+                    ],
+                    [
+                        { "a": "{{2.shipment_id}}", "o": "exist" },
+                        { "a": "{{2.status}}", "b": "late", "o": "text:equal" }
+                    ]
+                ]
+            },
+            "mapper": {
+                "base": "",
+                "table": "Shipments",
+                "typecast": true,
+                "useColumnId": false,
+                "upsertFields": ["Shipment ID"],
+                "record": {
+                    "Shipment ID": "{{2.shipment_id}}",
+                    "Status": "{{2.status}}",
+                    "ETA": "{{2.eta}}",
+                    "Delivered at": "{{2.delivered_at}}",
+                    "Warehouse": "{{2.warehouse}}",
+                    "Updated by": "Make: Kivo shipments to Airtable",
+                    "Updated at": "{{formatDate(now; \"YYYY-MM-DD HH:mm\")}}"
+                }
+            },
+            "metadata": {
+                "designer": { "x": 600, "y": 0, "name": "Airtable - Upsert by Shipment ID" }
+            }
+        }
+    ],
+    "metadata": {
+        "instant": true,
+        "version": 1,
+        "scenario": {
+            "roundtrips": 1,
+            "maxErrors": 3,
+            "autoCommit": true,
+            "autoCommitTriggerLast": true,
+            "sequential": true,
+            "confidential": false,
+            "dataloss": false,
+            "dlq": true,
+            "freshVariables": false
+        },
+        "designer": { "orphans": [] },
+        "zone": "eu1.make.com",
+        "notes": []
+    }
+}

@@ -2,16 +2,6 @@
     "name": "Daily invoice log",
     "flow": [
         {
-            "id": 3,
-            "module": "placeholder:Placeholder",
-            "metadata": {
-                "designer": {
-                    "x": -425,
-                    "y": 1
-                }
-            }
-        },
-        {
             "id": 4,
             "module": "google-email:executeEmailSearchQuery",
             "version": 4,
@@ -818,6 +808,18 @@
                             }
                         ]
                     }
+                ]
+            },
+            "filter": {
+                "name": "Only real invoices",
+                "conditions": [
+                    [
+                        {
+                            "a": "{{7.information.is_invoice}}",
+                            "b": "true",
+                            "o": "boolean:equal"
+                        }
+                    ]
                 ]
             }
         }

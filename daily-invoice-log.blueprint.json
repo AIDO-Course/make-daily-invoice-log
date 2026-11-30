@@ -2,82 +2,823 @@
     "name": "Daily invoice log",
     "flow": [
         {
-            "id": 1,
-            "module": "google-email:searchEmails",
-            "version": 4,
-            "parameters": {
-                "__IMTCONN__": null
-            },
-            "mapper": {
-                "folder": "INBOX",
-                "criteria": "gmail",
-                "searchQuery": "newer_than:1d (invoice OR receipt OR \"tax invoice\" OR billing OR חשבונית OR קבלה OR \"חשבונית מס\")",
-                "markAsRead": false,
-                "limit": 50
-            },
+            "id": 3,
+            "module": "placeholder:Placeholder",
             "metadata": {
-                "designer": { "x": 0, "y": 0, "name": "Gmail - Search emails (last 24h)" }
+                "designer": {
+                    "x": -425,
+                    "y": 1
+                }
             }
         },
         {
-            "id": 2,
-            "module": "ai-tools:ExtractInformation",
-            "version": 1,
-            "parameters": {},
+            "id": 4,
+            "module": "google-email:executeEmailSearchQuery",
+            "version": 4,
+            "parameters": {
+                "__IMTCONN__": 13526069
+            },
             "mapper": {
-                "text": "Subject: {{1.subject}}\nFrom: {{1.from.address}}\nDate: {{1.date}}\n\n{{1.text}}",
-                "instructions": "Decide if this email is a real invoice or receipt (not a newsletter, shipping update or marketing). Extract the vendor name, invoice date (YYYY-MM-DD), total amount (number only) and currency (ISO code). If the amount is not in the email body (e.g. only inside a PDF), leave amount empty and set needs_review to true.",
-                "outputStructure": [
-                    { "name": "is_invoice", "type": "boolean", "description": "true only for a real invoice or receipt" },
-                    { "name": "vendor", "type": "text", "description": "Vendor / company name" },
-                    { "name": "invoice_date", "type": "date", "description": "Invoice date" },
-                    { "name": "amount", "type": "number", "description": "Total amount" },
-                    { "name": "currency", "type": "text", "description": "Currency code, e.g. USD, ILS" },
-                    { "name": "needs_review", "type": "boolean", "description": "true if amount could not be found" }
+                "filterType": "gmailSearch",
+                "format": "full",
+                "q": "newer_than:1d receipt OR invoice OR חשבונית OR קבלה",
+                "limit": "5",
+                "includeHtmlBody": false
+            },
+            "metadata": {
+                "designer": {
+                    "x": -103,
+                    "y": 1
+                },
+                "setupValidation": {
+                    "version": 1,
+                    "configuration": "b6e3bf302205eb1e",
+                    "result": {
+                        "valid": true,
+                        "fields": []
+                    }
+                },
+                "restore": {
+                    "parameters": {
+                        "__IMTCONN__": {
+                            "label": "MoAb's Gmail connectionaidomoab@gmail.com",
+                            "data": {
+                                "scoped": "true",
+                                "connection": "google-email"
+                            }
+                        }
+                    },
+                    "expect": {
+                        "filterType": {
+                            "mode": "chose",
+                            "label": "Gmail filter"
+                        },
+                        "format": {
+                            "mode": "chose",
+                            "label": "Full content"
+                        },
+                        "includeHtmlBody": {
+                            "mode": "chose"
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "__IMTCONN__",
+                        "type": "account:google-email",
+                        "label": "Connection",
+                        "required": true
+                    }
+                ],
+                "expect": [
+                    {
+                        "name": "filterType",
+                        "type": "select",
+                        "label": "Filter type",
+                        "required": true,
+                        "validate": {
+                            "enum": [
+                                "simpleSearch",
+                                "gmailSearch"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "format",
+                        "type": "select",
+                        "label": "Content format",
+                        "validate": {
+                            "enum": [
+                                "full",
+                                "raw",
+                                "metadata",
+                                "minimal"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "type": "text",
+                        "label": "Query"
+                    },
+                    {
+                        "name": "limit",
+                        "type": "uinteger",
+                        "label": "Limit",
+                        "validate": {
+                            "max": 500
+                        },
+                        "required": true
+                    },
+                    {
+                        "name": "includeHtmlBody",
+                        "type": "boolean",
+                        "label": "Include HTML body",
+                        "required": true
+                    }
+                ],
+                "interface": [
+                    {
+                        "name": "__IMTLENGTH__",
+                        "label": "Total number of bundles",
+                        "type": "uinteger"
+                    },
+                    {
+                        "name": "__IMTINDEX__",
+                        "label": "Bundle order position",
+                        "type": "uinteger"
+                    },
+                    {
+                        "name": "id",
+                        "type": "text",
+                        "label": "Message ID"
+                    },
+                    {
+                        "name": "threadId",
+                        "type": "text",
+                        "label": "Thread ID"
+                    },
+                    {
+                        "name": "internalDate",
+                        "type": "date",
+                        "label": "Date"
+                    },
+                    {
+                        "name": "subject",
+                        "type": "text",
+                        "label": "Subject",
+                        "condition": true
+                    },
+                    {
+                        "name": "fromName",
+                        "type": "text",
+                        "label": "From (name)",
+                        "condition": true
+                    },
+                    {
+                        "name": "fromEmail",
+                        "type": "text",
+                        "label": "From (email)",
+                        "condition": true
+                    },
+                    {
+                        "name": "to",
+                        "spec": {
+                            "spec": [
+                                {
+                                    "name": "name",
+                                    "type": "text",
+                                    "label": "Name"
+                                },
+                                {
+                                    "name": "email",
+                                    "type": "text",
+                                    "label": "Email"
+                                }
+                            ],
+                            "type": "collection"
+                        },
+                        "type": "array",
+                        "label": "To",
+                        "condition": true
+                    },
+                    {
+                        "name": "cc",
+                        "spec": [
+                            {
+                                "name": "email",
+                                "type": "email",
+                                "label": "Email"
+                            },
+                            {
+                                "name": "name",
+                                "type": "text",
+                                "label": "Name"
+                            }
+                        ],
+                        "type": "array",
+                        "label": "CC",
+                        "condition": true
+                    },
+                    {
+                        "name": "bcc",
+                        "spec": [
+                            {
+                                "name": "email",
+                                "type": "email",
+                                "label": "Email"
+                            },
+                            {
+                                "name": "name",
+                                "type": "text",
+                                "label": "Name"
+                            }
+                        ],
+                        "type": "array",
+                        "label": "BCC",
+                        "condition": true
+                    },
+                    {
+                        "name": "snippet",
+                        "type": "text",
+                        "label": "Snippet"
+                    },
+                    {
+                        "name": "fullTextBody",
+                        "type": "text",
+                        "label": "Full text body",
+                        "condition": true
+                    },
+                    {
+                        "name": "htmlBody",
+                        "type": "text",
+                        "label": "HTML body",
+                        "condition": true
+                    },
+                    {
+                        "name": "hasAttachment",
+                        "type": "boolean",
+                        "label": "Has attachment",
+                        "condition": true
+                    },
+                    {
+                        "name": "hasMedia",
+                        "type": "boolean",
+                        "label": "Has media",
+                        "condition": true
+                    },
+                    {
+                        "name": "sysFolders",
+                        "spec": [
+                            {
+                                "name": "id",
+                                "type": "text",
+                                "label": "System folder ID"
+                            },
+                            {
+                                "name": "name",
+                                "type": "text",
+                                "label": "System folder name"
+                            }
+                        ],
+                        "type": "array",
+                        "label": "System folders"
+                    },
+                    {
+                        "name": "categoryFolders",
+                        "spec": [
+                            {
+                                "name": "id",
+                                "type": "text",
+                                "label": "Category folder ID"
+                            },
+                            {
+                                "name": "name",
+                                "type": "text",
+                                "label": "Category folder name"
+                            }
+                        ],
+                        "type": "array",
+                        "label": "Category folders"
+                    },
+                    {
+                        "name": "userLabelFolders",
+                        "spec": [
+                            {
+                                "name": "id",
+                                "type": "text",
+                                "label": "User label folder ID"
+                            },
+                            {
+                                "name": "name",
+                                "type": "text",
+                                "label": "User label folder name"
+                            }
+                        ],
+                        "type": "array",
+                        "label": "User label folders"
+                    },
+                    {
+                        "name": "labelIds",
+                        "spec": {
+                            "type": "text"
+                        },
+                        "type": "array",
+                        "label": "Message folder IDs"
+                    },
+                    {
+                        "name": "headers",
+                        "spec": [
+                            {
+                                "name": "Delivered-To",
+                                "type": "text",
+                                "label": "Delivered-To"
+                            },
+                            {
+                                "name": "Received",
+                                "type": "text",
+                                "label": "Received"
+                            },
+                            {
+                                "name": "Date",
+                                "type": "text",
+                                "label": "Date (header)"
+                            },
+                            {
+                                "name": "X-Original-Sender",
+                                "type": "text"
+                            },
+                            {
+                                "name": "Reply-To",
+                                "type": "text"
+                            },
+                            {
+                                "name": "Subject",
+                                "type": "text",
+                                "label": "Subject"
+                            },
+                            {
+                                "name": "From",
+                                "type": "text",
+                                "label": "From"
+                            },
+                            {
+                                "name": "To",
+                                "type": "text",
+                                "label": "To"
+                            },
+                            {
+                                "name": "Message-ID",
+                                "type": "text",
+                                "label": "Message-ID"
+                            },
+                            {
+                                "name": "In-Reply-To",
+                                "type": "text",
+                                "label": "In-Reply-To"
+                            }
+                        ],
+                        "type": "collection",
+                        "label": "Headers",
+                        "condition": true
+                    },
+                    {
+                        "name": "sizeEstimate",
+                        "type": "number",
+                        "label": "Size estimate"
+                    },
+                    {
+                        "name": "historyId",
+                        "type": "text",
+                        "label": "History ID"
+                    }
+                ]
+            }
+        },
+        {
+            "id": 7,
+            "module": "ai-tools:Extract",
+            "version": 2,
+            "parameters": {
+                "makeConnectionId": 13523996,
+                "model": "small"
+            },
+            "mapper": {
+                "input": "{{4.subject}}{{4.fromEmail}}{{4.fullTextBody}}",
+                "fields": [
+                    {
+                        "name": "is_invoice",
+                        "description": "true if this email is a real invoice or receipt (not a newsletter, shipping update or marketing), otherwise false",
+                        "type": "boolean"
+                    },
+                    {
+                        "name": "vendor",
+                        "description": "The vendor or company name that issued the invoice/receipt",
+                        "type": "string"
+                    },
+                    {
+                        "name": "invoice_date",
+                        "description": "The invoice or receipt date, in YYYY-MM-DD format",
+                        "type": "string"
+                    },
+                    {
+                        "name": "amount",
+                        "description": "The total amount paid, number only (no currency sign)",
+                        "type": "number"
+                    },
+                    {
+                        "name": "currency",
+                        "description": "The currency code, e.g. USD, ILS, EUR",
+                        "type": "string"
+                    },
+                    {
+                        "name": "needs_review",
+                        "description": "true if the total amount is not written in the email text (e.g. only inside a PDF), otherwise false",
+                        "type": "string"
+                    }
                 ]
             },
             "metadata": {
-                "designer": { "x": 300, "y": 0, "name": "Make AI Toolkit - Extract invoice details" }
+                "designer": {
+                    "x": 280,
+                    "y": 8
+                },
+                "setupValidation": {
+                    "version": 1,
+                    "configuration": "6d81b40c3bf7f5a5",
+                    "result": {
+                        "valid": true,
+                        "fields": []
+                    }
+                },
+                "restore": {
+                    "parameters": {
+                        "makeConnectionId": {
+                            "label": "Make's AI Provider (default)",
+                            "data": {
+                                "scoped": "true",
+                                "connection": "ai-provider"
+                            }
+                        },
+                        "model": {
+                            "mode": "chose",
+                            "nested": [],
+                            "label": "SmallModel: gpt-5-nano. Reasoning: minimal. Efficiently handles long conversations and reasoning, delivering smart conclusions quickly"
+                        }
+                    },
+                    "expect": {
+                        "fields": {
+                            "items": [
+                                {
+                                    "type": {
+                                        "mode": "chose",
+                                        "label": "Boolean"
+                                    }
+                                },
+                                {
+                                    "type": {
+                                        "mode": "chose",
+                                        "label": "Text"
+                                    }
+                                },
+                                {
+                                    "type": {
+                                        "mode": "chose",
+                                        "label": "Text"
+                                    }
+                                },
+                                {
+                                    "type": {
+                                        "mode": "chose",
+                                        "label": "Number"
+                                    }
+                                },
+                                {
+                                    "type": {
+                                        "mode": "chose",
+                                        "label": "Text"
+                                    }
+                                },
+                                {
+                                    "type": {
+                                        "mode": "chose",
+                                        "label": "Text"
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "makeConnectionId",
+                        "type": "account:ai-provider,openai-gpt-3,anthropic-claude,gemini-ai-q9zyjp,ai-agent-foundry-openai,ai-agent-foundry-non-openai,mistral-ai,cohere,groq,ai-agent-xai,amazon-bedrock,ai-agent-openai-compatible",
+                        "label": "Connection",
+                        "required": true
+                    },
+                    {
+                        "name": "model",
+                        "type": "select",
+                        "label": "Model",
+                        "required": true
+                    }
+                ],
+                "expect": [
+                    {
+                        "name": "input",
+                        "type": "text",
+                        "label": "Text",
+                        "required": true
+                    },
+                    {
+                        "name": "fields",
+                        "type": "array",
+                        "label": "Information",
+                        "required": true,
+                        "spec": {
+                            "type": "collection",
+                            "label": "Information",
+                            "spec": [
+                                {
+                                    "name": "name",
+                                    "type": "text",
+                                    "label": "Name",
+                                    "required": true
+                                },
+                                {
+                                    "name": "description",
+                                    "type": "text",
+                                    "label": "Description",
+                                    "required": true
+                                },
+                                {
+                                    "name": "type",
+                                    "type": "select",
+                                    "label": "Type",
+                                    "required": true,
+                                    "options": [
+                                        {
+                                            "label": "Text",
+                                            "value": "string"
+                                        },
+                                        {
+                                            "label": "Number",
+                                            "value": "number"
+                                        },
+                                        {
+                                            "label": "Boolean",
+                                            "value": "boolean"
+                                        }
+                                    ]
+                                }
+                            ],
+                            "name": "value"
+                        }
+                    }
+                ]
             }
         },
         {
-            "id": 3,
+            "id": 10,
             "module": "google-sheets:addRow",
             "version": 2,
             "parameters": {
-                "__IMTCONN__": null
-            },
-            "filter": {
-                "name": "Only real invoices",
-                "conditions": [
-                    [
-                        { "a": "{{2.is_invoice}}", "b": "true", "o": "boolean:equal" }
-                    ]
-                ]
+                "__IMTCONN__": 13524114
             },
             "mapper": {
                 "mode": "select",
                 "insertUnformatted": false,
                 "valueInputOption": "USER_ENTERED",
                 "insertDataOption": "INSERT_ROWS",
-                "spreadsheetId": "",
+                "from": "drive",
+                "spreadsheetId": "/1q8pPpizwa0E5Lfll9-XqKIghQ3jYNVOOR_7FavW_EUY",
                 "sheetId": "Invoices",
                 "includesHeaders": true,
+                "useColumnHeaders": true,
                 "values": {
-                    "0": "{{2.vendor}}",
-                    "1": "{{formatDate(2.invoice_date; \"YYYY-MM-DD\")}}",
-                    "2": "{{2.amount}}",
-                    "3": "{{2.currency}}",
-                    "4": "{{1.subject}}",
-                    "5": "{{1.from.address}}",
-                    "6": "{{formatDate(1.date; \"YYYY-MM-DD HH:mm\")}}",
-                    "7": "https://mail.google.com/mail/u/0/#all/{{1.messageId}}",
-                    "8": "{{2.needs_review}}",
-                    "9": "{{1.messageId}}"
+                    "Vendor": "{{7.information.vendor}}",
+                    "Invoice date": "{{7.information.invoice_date}}",
+                    "Amount": "{{7.information.amount}}",
+                    "Currency": "{{7.information.currency}}",
+                    "Email subject": "{{4.subject}}",
+                    "From": "{{4.fromEmail}}",
+                    "Received": "{{4.internalDate}}",
+                    "Gmail link": "https://mail.google.com/mail/u/0/#all/Message ID",
+                    "Needs review": "{{7.information.needs_review}}",
+                    "Message ID": "{{4.id}}"
                 }
             },
             "metadata": {
-                "designer": { "x": 600, "y": 0, "name": "Google Sheets - Add a row (Invoices)" }
+                "designer": {
+                    "x": 580,
+                    "y": 8
+                },
+                "setupValidation": {
+                    "version": 1,
+                    "configuration": "9ccebfe8c91f4ced",
+                    "result": {
+                        "valid": true,
+                        "fields": []
+                    }
+                },
+                "restore": {
+                    "parameters": {
+                        "__IMTCONN__": {
+                            "label": "MoAb's Google connectionaidomoab@gmail.com",
+                            "data": {
+                                "scoped": "true",
+                                "connection": "google"
+                            }
+                        }
+                    },
+                    "expect": {
+                        "mode": {
+                            "label": "Search by path"
+                        },
+                        "insertUnformatted": {
+                            "mode": "chose"
+                        },
+                        "valueInputOption": {
+                            "mode": "chose",
+                            "label": "User entered"
+                        },
+                        "insertDataOption": {
+                            "mode": "chose",
+                            "label": "Insert rows"
+                        },
+                        "from": {
+                            "label": "My Drive"
+                        },
+                        "spreadsheetId": {
+                            "path": [
+                                "Invoices – Mohammad Abid"
+                            ]
+                        },
+                        "sheetId": {
+                            "label": "Invoices"
+                        },
+                        "includesHeaders": {
+                            "label": "Yes"
+                        },
+                        "useColumnHeaders": {
+                            "label": "Yes"
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "__IMTCONN__",
+                        "type": "account:google",
+                        "label": "Connection",
+                        "required": true
+                    }
+                ],
+                "expect": [
+                    {
+                        "name": "mode",
+                        "type": "select",
+                        "label": "Search Method",
+                        "required": true,
+                        "validate": {
+                            "enum": [
+                                "select",
+                                "fromAll",
+                                "map"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "insertUnformatted",
+                        "type": "boolean",
+                        "label": "Unformatted",
+                        "required": true
+                    },
+                    {
+                        "name": "valueInputOption",
+                        "type": "select",
+                        "label": "Value input option",
+                        "required": true,
+                        "validate": {
+                            "enum": [
+                                "USER_ENTERED",
+                                "RAW"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "insertDataOption",
+                        "type": "select",
+                        "label": "Insert data option",
+                        "validate": {
+                            "enum": [
+                                "INSERT_ROWS",
+                                "OVERWRITE"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "type": "select",
+                        "label": "Drive",
+                        "required": true,
+                        "validate": {
+                            "enum": [
+                                "drive",
+                                "share",
+                                "team"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "spreadsheetId",
+                        "type": "file",
+                        "label": "Spreadsheet Name",
+                        "required": true
+                    },
+                    {
+                        "name": "sheetId",
+                        "type": "select",
+                        "label": "Sheet Name",
+                        "required": true
+                    },
+                    {
+                        "name": "includesHeaders",
+                        "type": "select",
+                        "label": "Table contains headers",
+                        "required": true,
+                        "validate": {
+                            "enum": [
+                                true,
+                                false
+                            ]
+                        }
+                    },
+                    {
+                        "name": "useColumnHeaders",
+                        "type": "select",
+                        "label": "Use column headers as IDs of the columns",
+                        "required": true,
+                        "validate": {
+                            "enum": [
+                                true,
+                                false
+                            ]
+                        }
+                    },
+                    {
+                        "name": "values",
+                        "type": "collection",
+                        "label": "Values in columns",
+                        "metadata": [
+                            [
+                                [
+                                    "Vendor",
+                                    "Invoice date",
+                                    "Amount",
+                                    "Currency",
+                                    "Email subject",
+                                    "From",
+                                    "Received",
+                                    "Gmail link",
+                                    "Needs review",
+                                    "Message ID"
+                                ]
+                            ]
+                        ],
+                        "spec": [
+                            {
+                                "name": "Vendor",
+                                "type": "text",
+                                "label": "Vendor (A)"
+                            },
+                            {
+                                "name": "Invoice date",
+                                "type": "text",
+                                "label": "Invoice date (B)"
+                            },
+                            {
+                                "name": "Amount",
+                                "type": "text",
+                                "label": "Amount (C)"
+                            },
+                            {
+                                "name": "Currency",
+                                "type": "text",
+                                "label": "Currency (D)"
+                            },
+                            {
+                                "name": "Email subject",
+                                "type": "text",
+                                "label": "Email subject (E)"
+                            },
+                            {
+                                "name": "From",
+                                "type": "text",
+                                "label": "From (F)"
+                            },
+                            {
+                                "name": "Received",
+                                "type": "text",
+                                "label": "Received (G)"
+                            },
+                            {
+                                "name": "Gmail link",
+                                "type": "text",
+                                "label": "Gmail link (H)"
+                            },
+                            {
+                                "name": "Needs review",
+                                "type": "text",
+                                "label": "Needs review (I)"
+                            },
+                            {
+                                "name": "Message ID",
+                                "type": "text",
+                                "label": "Message ID (J)"
+                            }
+                        ]
+                    }
+                ]
             }
         }
     ],
@@ -90,18 +831,16 @@
             "autoCommit": true,
             "autoCommitTriggerLast": true,
             "sequential": false,
+            "slots": null,
             "confidential": false,
             "dataloss": false,
             "dlq": false,
             "freshVariables": false
         },
-        "designer": { "orphans": [] },
+        "designer": {
+            "orphans": []
+        },
         "zone": "eu1.make.com",
-        "notes": [],
-        "schedule": {
-            "type": "daily",
-            "time": "08:00",
-            "timezone": "Asia/Jerusalem"
-        }
+        "notes": []
     }
 }

@@ -57,3 +57,26 @@ Custom Webhook → Clean at the door → [Filter: valid update] → Airtable (Up
 **Lesson 5 rules:** instant (no empty polling), idempotent (upsert by key, so the same update twice still leaves one row), cleaned once at the door, Airtable is the single source of truth, safe to retry. The Airtable token stays in Make's connection, scoped to the Kivo base only.
 
 **Import:** Make → Create scenario → ⋯ → Import Blueprint → pick your webhook and Airtable connection → choose the Kivo base.
+
+---
+
+# Bonus 2: Imported automation (built by someone else)
+
+File: `imported/send-gmail-from-new-sheets-row.blueprint.json`
+
+**Source:** Make's official Templates gallery — template **"Send a Gmail email from a new Google Sheets row"**, built by the Make team. Imported with **Use template**, connected to my own accounts, run, then exported.
+
+```
+Google Sheets (Watch New Rows) → Gmail (Send an email)
+```
+
+| # | Module | What it does |
+|---|---|---|
+| 1 | **Google Sheets – Watch New Rows** | Reads each new row of the `Data` sheet (columns: Email, Subject, Message) |
+| 2 | **Gmail – Send an email** | Sends an email: To = column A, Subject = column B, Content (HTML) = column C |
+
+**What I set up:** my own Google Sheets connection, my own Gmail connection (personal @gmail.com accounts need a custom Google OAuth client for Gmail's restricted scope), my test spreadsheet, and the column mapping.
+
+**Test run:** one row — a Kivo shipment notification ("Your order KV-10482 has shipped") — produced one correctly formatted email in the inbox. The message uses HTML `<br>` tags so line breaks survive. The scenario was switched off after the test.
+
+**Security:** the blueprint holds only Make connection IDs and the spreadsheet ID — no passwords, tokens, client secrets or API keys. The Google OAuth client secret lives only inside Make's connection.
